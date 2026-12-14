@@ -51,7 +51,7 @@ class PostApp extends StatelessWidget {
   }
 }
 
-/// Tahap 6: Halaman daftar Post dengan pencarian, filter User ID, dan dialog detail.
+/// Tahap 7: Menambahkan simulasi kesalahan endpoint HTTP 404 dan pemulihan ulang.
 class PostPage extends StatefulWidget {
   final PostApi? api;
 
@@ -70,6 +70,7 @@ class _PostPageState extends State<PostPage> {
   String? pesanError;
   String kataKunci = '';
   int? filterUser;
+  bool simulasiError404 = false;
 
   @override
   void initState() {
@@ -78,12 +79,14 @@ class _PostPageState extends State<PostPage> {
   }
 
   Future<void> ambilData() async {
+    final targetUrl =
+        simulasiError404 ? PostApi.invalidPostsUrl : PostApi.defaultPostsUrl;
     setState(() {
       sedangMemuat = true;
       pesanError = null;
     });
     try {
-      final baru = await _api.fetchPosts();
+      final baru = await _api.fetchPosts(url: targetUrl);
       if (!mounted) return;
       setState(() {
         posts = baru;
@@ -96,6 +99,11 @@ class _PostPageState extends State<PostPage> {
         sedangMemuat = false;
       });
     }
+  }
+
+  void _toggleSimulasiError() {
+    setState(() => simulasiError404 = !simulasiError404);
+    ambilData();
   }
 
   List<Post> get hasilFilter {
@@ -127,7 +135,20 @@ class _PostPageState extends State<PostPage> {
     final terlihat = hasilFilter;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Praktikum 11: REST API')),
+      appBar: AppBar(
+        title: const Text('Praktikum 11: REST API'),
+        actions: [
+          IconButton(
+            onPressed: _toggleSimulasiError,
+            tooltip: simulasiError404
+                ? 'Kembalikan endpoint normal'
+                : 'Simulasi Error 404',
+            icon: Icon(
+              simulasiError404 ? Icons.cloud_off : Icons.bug_report_outlined,
+            ),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           PostFilterBar(
