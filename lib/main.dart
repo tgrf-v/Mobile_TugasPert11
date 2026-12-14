@@ -1,12 +1,13 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'models/post.dart';
+import 'services/post_api.dart';
 
 void main() => runApp(const PostApp());
 
 /// Root aplikasi dengan tema Surface-First tanpa border default pada komponen.
 class PostApp extends StatelessWidget {
-  const PostApp({super.key});
+  final PostApi? api;
+
+  const PostApp({super.key, this.api});
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +29,10 @@ class PostApp extends StatelessWidget {
           foregroundColor: Colors.white,
           elevation: 0,
         ),
+        floatingActionButtonTheme: const FloatingActionButtonThemeData(
+          backgroundColor: accent,
+          foregroundColor: Colors.white,
+        ),
         cardTheme: CardThemeData(
           color: Colors.white,
           elevation: 0,
@@ -37,34 +42,59 @@ class PostApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const PostPage(),
+      home: PostPage(api: api),
     );
   }
 }
 
-/// Tahap 2: Membungkus JSON lokal ke dalam kelas model `Post` yang aman tipe.
-class PostPage extends StatelessWidget {
-  const PostPage({super.key});
+/// Tahap 3: Mengambil satu data Post dari server via HTTP GET asinkron.
+class PostPage extends StatefulWidget {
+  final PostApi? api;
+
+  const PostPage({super.key, this.api});
+
+  @override
+  State<PostPage> createState() => _PostPageState();
+}
+
+class _PostPageState extends State<PostPage> {
+  late final PostApi _api = widget.api ?? PostApi();
+  String hasil = 'Tekan tombol untuk mengambil satu post';
+
+  Future<void> ambilSatu() async {
+    try {
+      final post = await _api.fetchSinglePost(id: 1);
+      if (!mounted) return;
+      setState(() => hasil = '${post.id} - ${post.title}');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => hasil = 'Permintaan gagal: $e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    const raw =
-        '{"userId": 1, "id": 101, "title": "Model Post", "body": "Parsing tervalidasi tipenya"}';
-    final post = Post.fromJson(jsonDecode(raw) as Map<String, dynamic>);
-
     return Scaffold(
-      appBar: AppBar(title: const Text('Tahap 2: Model Data')),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Card(
-          child: ListTile(
-            title: Text(
-              post.title,
-              style: const TextStyle(fontWeight: FontWeight.w600),
+      appBar: AppBar(title: const Text('Tahap 3: GET satu data')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(
+                hasil,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 15, color: Color(0xFF1E293B)),
+              ),
             ),
-            subtitle: Text('ID ${post.id}: ${post.body}'),
           ),
         ),
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: ambilSatu,
+        tooltip: 'Ambil satu post',
+        child: const Icon(Icons.download),
       ),
     );
   }
