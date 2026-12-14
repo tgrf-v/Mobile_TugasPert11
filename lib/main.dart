@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'models/post.dart';
 
 void main() => runApp(const PostApp());
 
@@ -41,27 +42,27 @@ class PostApp extends StatelessWidget {
   }
 }
 
-/// Tahap 1: Mengurai string JSON lokal menjadi `Map<String, dynamic>`.
+/// Tahap 2: Membungkus JSON lokal ke dalam kelas model `Post` yang aman tipe.
 class PostPage extends StatelessWidget {
   const PostPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     const raw =
-        '{"userId": 1, "id": 101, "title": "Belajar JSON", "body": "Data lokal"}';
-    final data = jsonDecode(raw) as Map<String, dynamic>;
+        '{"userId": 1, "id": 101, "title": "Model Post", "body": "Parsing tervalidasi tipenya"}';
+    final post = Post.fromJson(jsonDecode(raw) as Map<String, dynamic>);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Tahap 1: JSON Lokal')),
+      appBar: AppBar(title: const Text('Tahap 2: Model Data')),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Card(
           child: ListTile(
             title: Text(
-              data['title'] as String,
+              post.title,
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
-            subtitle: Text(data['body'] as String),
+            subtitle: Text('ID ${post.id}: ${post.body}'),
           ),
         ),
       ),
