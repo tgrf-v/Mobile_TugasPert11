@@ -51,7 +51,7 @@ class PostApp extends StatelessWidget {
   }
 }
 
-/// Tahap 7: Menambahkan simulasi kesalahan endpoint HTTP 404 dan pemulihan ulang.
+/// Tahap 8: Versi final aplikasi REST API siap uji fungsional dan otomatis.
 class PostPage extends StatefulWidget {
   final PostApi? api;
 
