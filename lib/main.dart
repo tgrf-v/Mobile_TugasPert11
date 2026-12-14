@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'models/post.dart';
 import 'services/post_api.dart';
+import 'widgets/data_state_view.dart';
 
 void main() => runApp(const PostApp());
 
@@ -44,7 +45,7 @@ class PostApp extends StatelessWidget {
   }
 }
 
-/// Tahap 4: Mengambil daftar data Post otomatis pada `initState` dan menampilkannya via `ListView.builder`.
+/// Tahap 5: Mengelola status UI `loading`, `error`, dan `success` beserta tombol `Coba Lagi`.
 class PostPage extends StatefulWidget {
   final PostApi? api;
 
@@ -57,6 +58,8 @@ class PostPage extends StatefulWidget {
 class _PostPageState extends State<PostPage> {
   late final PostApi _api = widget.api ?? PostApi();
   List<Post> posts = [];
+  bool loading = false;
+  String? error;
 
   @override
   void initState() {
@@ -65,33 +68,48 @@ class _PostPageState extends State<PostPage> {
   }
 
   Future<void> ambilData() async {
+    setState(() {
+      loading = true;
+      error = null;
+    });
     try {
       final hasil = await _api.fetchPosts();
       if (!mounted) return;
-      setState(() => posts = hasil);
+      setState(() {
+        posts = hasil;
+        loading = false;
+      });
     } catch (e) {
-      debugPrint('Gagal GET: $e');
+      if (!mounted) return;
+      setState(() {
+        error = '$e';
+        loading = false;
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Tahap 4: GET daftar')),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: posts.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 8),
-        itemBuilder: (context, i) => Card(
-          child: ListTile(
-            title: Text(
-              posts[i].title,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            subtitle: Text('Post ID ${posts[i].id}'),
-          ),
-        ),
-      ),
+      appBar: AppBar(title: const Text('Tahap 5: Loading/Error/Retry')),
+      body: loading
+          ? const LoadingStateView(message: 'Memuat daftar post...')
+          : error != null
+              ? ErrorStateView(error: error!, onRetry: ambilData)
+              : ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: posts.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, i) => Card(
+                    child: ListTile(
+                      title: Text(
+                        posts[i].title,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text('Post ID ${posts[i].id}'),
+                    ),
+                  ),
+                ),
     );
   }
 }
