@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'models/post.dart';
 import 'services/post_api.dart';
 
 void main() => runApp(const PostApp());
@@ -29,10 +30,6 @@ class PostApp extends StatelessWidget {
           foregroundColor: Colors.white,
           elevation: 0,
         ),
-        floatingActionButtonTheme: const FloatingActionButtonThemeData(
-          backgroundColor: accent,
-          foregroundColor: Colors.white,
-        ),
         cardTheme: CardThemeData(
           color: Colors.white,
           elevation: 0,
@@ -47,7 +44,7 @@ class PostApp extends StatelessWidget {
   }
 }
 
-/// Tahap 3: Mengambil satu data Post dari server via HTTP GET asinkron.
+/// Tahap 4: Mengambil daftar data Post otomatis pada `initState` dan menampilkannya via `ListView.builder`.
 class PostPage extends StatefulWidget {
   final PostApi? api;
 
@@ -59,42 +56,41 @@ class PostPage extends StatefulWidget {
 
 class _PostPageState extends State<PostPage> {
   late final PostApi _api = widget.api ?? PostApi();
-  String hasil = 'Tekan tombol untuk mengambil satu post';
+  List<Post> posts = [];
 
-  Future<void> ambilSatu() async {
+  @override
+  void initState() {
+    super.initState();
+    ambilData();
+  }
+
+  Future<void> ambilData() async {
     try {
-      final post = await _api.fetchSinglePost(id: 1);
+      final hasil = await _api.fetchPosts();
       if (!mounted) return;
-      setState(() => hasil = '${post.id} - ${post.title}');
+      setState(() => posts = hasil);
     } catch (e) {
-      if (!mounted) return;
-      setState(() => hasil = 'Permintaan gagal: $e');
+      debugPrint('Gagal GET: $e');
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Tahap 3: GET satu data')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Text(
-                hasil,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 15, color: Color(0xFF1E293B)),
-              ),
+      appBar: AppBar(title: const Text('Tahap 4: GET daftar')),
+      body: ListView.separated(
+        padding: const EdgeInsets.all(16),
+        itemCount: posts.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 8),
+        itemBuilder: (context, i) => Card(
+          child: ListTile(
+            title: Text(
+              posts[i].title,
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
+            subtitle: Text('Post ID ${posts[i].id}'),
           ),
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: ambilSatu,
-        tooltip: 'Ambil satu post',
-        child: const Icon(Icons.download),
       ),
     );
   }
