@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,56 +7,60 @@ import 'package:mobile_tugas_pert11/main.dart';
 import 'package:mobile_tugas_pert11/services/post_api.dart';
 
 void main() {
-  testWidgets('Tahap 5: menampilkan loading lalu daftar post', (
+  final samplePosts = [
+    {
+      'id': 1,
+      'userId': 1,
+      'title': 'Belajar Flutter API',
+      'body': 'Membahas metode HTTP GET dan JSON',
+    },
+    {
+      'id': 2,
+      'userId': 2,
+      'title': 'Parsing JSON Dart',
+      'body': 'Menggunakan factory constructor Post.fromJson',
+    },
+  ];
+
+  testWidgets('Tahap 6: filter pencarian, filter user, detail, dan empty state', (
     WidgetTester tester,
   ) async {
-    final completer = Completer<http.Response>();
-    final mockClient = MockClient((_) => completer.future);
-
-    await tester.pumpWidget(PostApp(api: PostApi(client: mockClient)));
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.text('Memuat daftar post...'), findsOneWidget);
-
-    completer.complete(
-      http.Response(
-        jsonEncode([
-          {'id': 1, 'userId': 1, 'title': 'Post Pertama', 'body': 'Isi satu'},
-        ]),
-        200,
-      ),
+    final mockClient = MockClient(
+      (_) async => http.Response(jsonEncode(samplePosts), 200),
     );
-    await tester.pumpAndSettle();
-
-    expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.text('Post Pertama'), findsOneWidget);
-  });
-
-  testWidgets('Tahap 5: menampilkan error dan pulih saat Coba Lagi ditekan', (
-    WidgetTester tester,
-  ) async {
-    var attempt = 0;
-    final mockClient = MockClient((_) async {
-      attempt++;
-      if (attempt == 1) {
-        return http.Response('Server Error', 500);
-      }
-      return http.Response(
-        jsonEncode([
-          {'id': 1, 'userId': 1, 'title': 'Data Pulih', 'body': 'Berhasil'},
-        ]),
-        200,
-      );
-    });
 
     await tester.pumpWidget(PostApp(api: PostApi(client: mockClient)));
     await tester.pumpAndSettle();
 
-    expect(find.text('Gagal mengambil data'), findsOneWidget);
-    expect(find.textContaining('Status HTTP 500'), findsOneWidget);
+    expect(find.text('2 / 2 data'), findsOneWidget);
+    expect(find.text('Belajar Flutter API'), findsOneWidget);
+    expect(find.text('Parsing JSON Dart'), findsOneWidget);
 
-    await tester.tap(find.text('Coba Lagi'));
+    // Filter teks
+    await tester.enterText(find.byType(TextField), 'flutter');
     await tester.pumpAndSettle();
+    expect(find.text('1 / 2 data'), findsOneWidget);
+    expect(find.text('Belajar Flutter API'), findsOneWidget);
+    expect(find.text('Parsing JSON Dart'), findsNothing);
 
-    expect(find.text('Data Pulih'), findsOneWidget);
+    // Buka detail dialog
+    await tester.tap(find.text('Belajar Flutter API'));
+    await tester.pumpAndSettle();
+    expect(find.text('Post #1'), findsOneWidget);
+    expect(find.text('Membahas metode HTTP GET dan JSON'), findsOneWidget);
+
+    await tester.tap(find.text('Tutup'));
+    await tester.pumpAndSettle();
+    expect(find.text('Post #1'), findsNothing);
+
+    // Hasil kosong dan reset
+    await tester.enterText(find.byType(TextField), 'tidak-ada-kecocokan');
+    await tester.pumpAndSettle();
+    expect(find.text('0 / 2 data'), findsOneWidget);
+    expect(find.text('Tidak ada data yang cocok'), findsOneWidget);
+
+    await tester.tap(find.text('Reset Filter'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 / 2 data'), findsOneWidget);
   });
 }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'models/post.dart';
 import 'services/post_api.dart';
 import 'widgets/data_state_view.dart';
+import 'widgets/post_detail_dialog.dart';
+import 'widgets/post_filter_bar.dart';
 
 void main() => runApp(const PostApp());
 
@@ -31,6 +33,10 @@ class PostApp extends StatelessWidget {
           foregroundColor: Colors.white,
           elevation: 0,
         ),
+        floatingActionButtonTheme: const FloatingActionButtonThemeData(
+          backgroundColor: accent,
+          foregroundColor: Colors.white,
+        ),
         cardTheme: CardThemeData(
           color: Colors.white,
           elevation: 0,
@@ -45,7 +51,7 @@ class PostApp extends StatelessWidget {
   }
 }
 
-/// Tahap 5: Mengelola status UI `loading`, `error`, dan `success` beserta tombol `Coba Lagi`.
+/// Tahap 6: Halaman daftar Post dengan pencarian, filter User ID, dan dialog detail.
 class PostPage extends StatefulWidget {
   final PostApi? api;
 
@@ -57,9 +63,13 @@ class PostPage extends StatefulWidget {
 
 class _PostPageState extends State<PostPage> {
   late final PostApi _api = widget.api ?? PostApi();
+  final TextEditingController pencarian = TextEditingController();
+
   List<Post> posts = [];
-  bool loading = false;
-  String? error;
+  bool sedangMemuat = false;
+  String? pesanError;
+  String kataKunci = '';
+  int? filterUser;
 
   @override
   void initState() {
@@ -69,47 +79,112 @@ class _PostPageState extends State<PostPage> {
 
   Future<void> ambilData() async {
     setState(() {
-      loading = true;
-      error = null;
+      sedangMemuat = true;
+      pesanError = null;
     });
     try {
-      final hasil = await _api.fetchPosts();
+      final baru = await _api.fetchPosts();
       if (!mounted) return;
       setState(() {
-        posts = hasil;
-        loading = false;
+        posts = baru;
+        sedangMemuat = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        error = '$e';
-        loading = false;
+        pesanError = e.toString();
+        sedangMemuat = false;
       });
     }
   }
 
+  List<Post> get hasilFilter {
+    final q = kataKunci.trim().toLowerCase();
+    return posts.where((p) {
+      final cocokTeks =
+          p.title.toLowerCase().contains(q) || p.body.toLowerCase().contains(q);
+      final cocokUser = filterUser == null || p.userId == filterUser;
+      return cocokTeks && cocokUser;
+    }).toList();
+  }
+
+  void _resetFilter() {
+    pencarian.clear();
+    setState(() {
+      kataKunci = '';
+      filterUser = null;
+    });
+  }
+
+  @override
+  void dispose() {
+    pencarian.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final terlihat = hasilFilter;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Tahap 5: Loading/Error/Retry')),
-      body: loading
-          ? const LoadingStateView(message: 'Memuat daftar post...')
-          : error != null
-              ? ErrorStateView(error: error!, onRetry: ambilData)
-              : ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: posts.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, i) => Card(
-                    child: ListTile(
-                      title: Text(
-                        posts[i].title,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      subtitle: Text('Post ID ${posts[i].id}'),
-                    ),
-                  ),
-                ),
+      appBar: AppBar(title: const Text('Praktikum 11: REST API')),
+      body: Column(
+        children: [
+          PostFilterBar(
+            controller: pencarian,
+            keyword: kataKunci,
+            selectedUserId: filterUser,
+            visibleCount: terlihat.length,
+            totalCount: posts.length,
+            onKeywordChanged: (v) => setState(() => kataKunci = v),
+            onUserChanged: (v) => setState(() => filterUser = v),
+            onClearKeyword: () {
+              pencarian.clear();
+              setState(() => kataKunci = '');
+            },
+          ),
+          Expanded(
+            child: sedangMemuat
+                ? const LoadingStateView(message: 'Memuat daftar post...')
+                : pesanError != null
+                    ? ErrorStateView(error: pesanError!, onRetry: ambilData)
+                    : terlihat.isEmpty
+                        ? EmptyStateView(
+                            onReset: (kataKunci.isNotEmpty || filterUser != null)
+                                ? _resetFilter
+                                : null,
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+                            itemCount: terlihat.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 8),
+                            itemBuilder: (context, index) {
+                              final p = terlihat[index];
+                              return Card(
+                                child: ListTile(
+                                  title: Text(
+                                    p.title,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  subtitle: Text(
+                                    'Post ${p.id} • User ${p.userId}',
+                                  ),
+                                  onTap: () => showPostDetailDialog(context, p),
+                                ),
+                              );
+                            },
+                          ),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: ambilData,
+        tooltip: 'Muat ulang',
+        child: const Icon(Icons.refresh),
+      ),
     );
   }
 }
