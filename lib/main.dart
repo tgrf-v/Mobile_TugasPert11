@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 
 void main() => runApp(const PostApp());
@@ -40,18 +41,28 @@ class PostApp extends StatelessWidget {
   }
 }
 
-/// Tahap 0: Kerangka awal halaman sebelum data lokal maupun jaringan dimuat.
+/// Tahap 1: Mengurai string JSON lokal menjadi `Map<String, dynamic>`.
 class PostPage extends StatelessWidget {
   const PostPage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    const raw =
+        '{"userId": 1, "id": 101, "title": "Belajar JSON", "body": "Data lokal"}';
+    final data = jsonDecode(raw) as Map<String, dynamic>;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Praktikum 11: REST API')),
-      body: const Center(
-        child: Text(
-          'Belum ada data dari server',
-          style: TextStyle(fontSize: 15, color: Color(0xFF475569)),
+      appBar: AppBar(title: const Text('Tahap 1: JSON Lokal')),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Card(
+          child: ListTile(
+            title: Text(
+              data['title'] as String,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(data['body'] as String),
+          ),
         ),
       ),
     );
